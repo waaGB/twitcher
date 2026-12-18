@@ -1239,7 +1239,7 @@ class TwitcherView extends WatchUi.View {
         var hero = art.get("hero_" + key);
         var havePhoto = false;
 
-        var arcY = cy - (h * 0.18).toNumber();
+        var arcY = cy - (h * 0.24).toNumber();
 
         if (hero != null) {
             try {
@@ -1292,14 +1292,14 @@ class TwitcherView extends WatchUi.View {
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
         var gH = dc.getFontHeight(font);
 
-        var gY = cy - (h * 0.16).toNumber();
+        var gY = cy - (h * 0.42).toNumber();
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 1, gY + 1, font, g, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, gY, font, g, Graphics.TEXT_JUSTIFY_CENTER);
 
-        var sY = arcY - fh - 6;
+        var sY = arcY - fh - 3;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 1, sY + 1, Graphics.FONT_XTINY, msg,
             Graphics.TEXT_JUSTIFY_CENTER);
@@ -1312,9 +1312,17 @@ class TwitcherView extends WatchUi.View {
             "DOWN for list", Graphics.TEXT_JUSTIFY_CENTER);
 
         if (heroCredit != null && !heroCredit.equals("")) {
+            var credit = heroCredit;
+            while (credit.length() > 4 &&
+                   dc.getTextWidthInPixels(credit, Graphics.FONT_XTINY) > w - 16) {
+                credit = credit.substring(0, credit.length() - 1);
+            }
+            if (dc.getTextWidthInPixels(credit, Graphics.FONT_XTINY) > w - 16) {
+                credit = credit.substring(0, credit.length() - 4) + "...";
+            }
             dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, h - fh - 6, Graphics.FONT_XTINY,
-                heroCredit, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, h - (fh * 2) - 6, Graphics.FONT_XTINY,
+                credit, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
