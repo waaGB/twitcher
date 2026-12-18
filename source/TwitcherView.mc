@@ -1238,38 +1238,21 @@ class TwitcherView extends WatchUi.View {
         var off = (heroShift % 2 == 0) ? 3 : -3;
         var hero = art.get("hero_" + key);
         var havePhoto = false;
-        var winTop = 0;
-        var winH = 0;
+
+        var arcY = cy - (h * 0.18).toNumber();
 
         if (hero != null) {
             try {
-                var m = (w * 0.09).toNumber();
-                var winW = w - (2 * m);
-                winH = winW;
-                var maxWinH = (h * 0.60).toNumber();
-                if (winH > maxWinH) {
-                    winH = maxWinH;
-                }
-                winTop = ((h - winH) / 2) - (h * 0.05).toNumber();
-                if (winTop < 4) {
-                    winTop = 4;
-                }
-                var r = (winW * 0.14).toNumber();
+                var zoom = 1.3;
+                var dw = (w * zoom).toNumber();
+                var dh = (h * zoom).toNumber();
 
-                dc.setClip(m, winTop, winW, winH);
-                dc.drawScaledBitmap(m + off - 3, winTop + off - 3, winW + 6, winH + 6, hero);
+                dc.setClip(0, 0, w, h);
+                dc.drawScaledBitmap(cx - dw / 2 + off, cy - dh / 2 + off, dw, dh, hero);
                 dc.clearClip();
 
                 dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(m, winTop, r, r);
-                dc.fillRectangle(w - m - r, winTop, r, r);
-                dc.fillRectangle(m, winTop + winH - r, r, r);
-                dc.fillRectangle(w - m - r, winTop + winH - r, r, r);
-
-                dc.setPenWidth(2);
-                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawRoundedRectangle(m, winTop, winW, winH, r);
-                dc.setPenWidth(1);
+                dc.fillCircle(cx, cy + (h * 0.62).toNumber(), (h * 0.86).toNumber());
 
                 havePhoto = true;
             } catch (e) {
@@ -1306,49 +1289,31 @@ class TwitcherView extends WatchUi.View {
         if (dc.getTextWidthInPixels(g, font) > w - 24) {
             font = Graphics.FONT_MEDIUM;
         }
-
-        var gY = cy + (h * 0.14).toNumber();
-        if (havePhoto) {
-            gY = winTop + winH + 8;
-        }
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
         var gH = dc.getFontHeight(font);
 
+        var gY = cy - (h * 0.16).toNumber();
+
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 1, gY + 1, font, g, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx, gY + dc.getFontHeight(font) + 7, Graphics.FONT_XTINY,
-            msg, Graphics.TEXT_JUSTIFY_CENTER);
-
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, gY, font, g, Graphics.TEXT_JUSTIFY_CENTER);
 
+        var sY = arcY - fh - 6;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 1, gY + gH + 7, Graphics.FONT_XTINY,
-            msg, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + 1, sY + 1, Graphics.FONT_XTINY, msg,
+            Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, gY + gH + 6, Graphics.FONT_XTINY,
-            msg, Graphics.TEXT_JUSTIFY_CENTER);
-
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 1, h - fh - 7, Graphics.FONT_XTINY,
-            "DOWN for list", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h - fh - 8, Graphics.FONT_XTINY, "DOWN for list",
+        dc.drawText(cx, sY, Graphics.FONT_XTINY, msg,
             Graphics.TEXT_JUSTIFY_CENTER);
 
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy + (h * 0.22).toNumber(), Graphics.FONT_XTINY,
+            "DOWN for list", Graphics.TEXT_JUSTIFY_CENTER);
+
         if (heroCredit != null && !heroCredit.equals("")) {
-            var cw = dc.getTextWidthInPixels(heroCredit, Graphics.FONT_XTINY);
-            if (cw > w - 8) {
-                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(0, h - 2 * fh - 10, w, fh + 4);
-                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            } else {
-                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(cx + 1, h - 2 * fh - 9, Graphics.FONT_XTINY,
-                    heroCredit, Graphics.TEXT_JUSTIFY_CENTER);
-                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            }
-            dc.drawText(cx, h - 2 * fh - 10, Graphics.FONT_XTINY,
+            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h - fh - 6, Graphics.FONT_XTINY,
                 heroCredit, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
