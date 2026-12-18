@@ -9,4 +9,11 @@
     <bitmap id="IconRaptor" filename="bird_raptor.png" dithering="none" />
     <bitmap id="IconHeron" filename="bird_heron.png" dithering="none" />
     <bitmap id="IconBird" filename="bird_bird.png" dithering="none" />
+    <bitmap id="HeroNA" filename="hero_na.png" dithering="none" />
+    <bitmap id="HeroSA" filename="hero_sa.png" dithering="none" />
+    <bitmap id="HeroEU" filename="hero_eu.png" dithering="none" />
+    <bitmap id="HeroAF" filename="hero_af.png" dithering="none" />
+    <bitmap id="HeroAS" filename="hero_as.png" dithering="none" />
+    <bitmap id="HeroOC" filename="hero_oc.png" dithering="none" />
+    <bitmap id="HeroAN" filename="hero_an.png" dithering="none" />
 </drawables>

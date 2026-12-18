@@ -82,6 +82,20 @@ Twitcher collects nothing, stores nothing about you, and sends nothing anywhere 
 
 Bird observation data comes from [eBird](https://ebird.org), run by the Cornell Lab of Ornithology. eBird's data is contributed by tens of thousands of volunteer birdwatchers. If you find this useful, consider [submitting your own checklists](https://ebird.org/submit).
 
+### Hero photos (AMOLED opening screen)
+
+`resources/drawables/hero_*.png` are placeholders. Replace them with photos from the [Macaulay Library](https://search.macaulaylibrary.org/catalog) that the contributor released under a **Creative Commons license (CC0, CC BY or CC BY-SA)** — check the license shown on each asset's catalog page; all-rights-reserved media may not be used even with credit. Keep each file small (the resource compiler packs them into the .iq). Record photographer, license and ML catalog number for each continent here, and update the `HeroCredit` string in `resources/strings/strings.xml`, which is shown on the hero screen:
+
+| Slot | Continent | Photographer | License | ML catalog no. |
+| --- | --- | --- | --- | --- |
+| hero_na | North America | TBD | TBD | TBD |
+| hero_sa | South America | TBD | TBD | TBD |
+| hero_eu | Europe | TBD | TBD | TBD |
+| hero_af | Africa | TBD | TBD | TBD |
+| hero_as | Asia | TBD | TBD | TBD |
+| hero_oc | Oceania | TBD | TBD | TBD |
+| hero_an | Antarctica | TBD | TBD | TBD |
+
 ## Licence
 
 MIT

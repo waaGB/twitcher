@@ -64,6 +64,7 @@ class TwitcherView extends WatchUi.View {
     hidden var lastRowH = 32;
     hidden var lastW = 240;
     hidden var lastH = 240;
+    hidden var heroCredit = "";
 
     hidden var colourT = 0.0;
     hidden var fadeTimer = null;
@@ -87,6 +88,15 @@ class TwitcherView extends WatchUi.View {
         art.put("raptor", WatchUi.loadResource(Rez.Drawables.IconRaptor));
         art.put("heron", WatchUi.loadResource(Rez.Drawables.IconHeron));
         art.put("bird", WatchUi.loadResource(Rez.Drawables.IconBird));
+        art.put("hero_na", WatchUi.loadResource(Rez.Drawables.HeroNA));
+        art.put("hero_sa", WatchUi.loadResource(Rez.Drawables.HeroSA));
+        art.put("hero_eu", WatchUi.loadResource(Rez.Drawables.HeroEU));
+        art.put("hero_af", WatchUi.loadResource(Rez.Drawables.HeroAF));
+        art.put("hero_as", WatchUi.loadResource(Rez.Drawables.HeroAS));
+        art.put("hero_oc", WatchUi.loadResource(Rez.Drawables.HeroOC));
+        art.put("hero_an", WatchUi.loadResource(Rez.Drawables.HeroAN));
+
+        heroCredit = WatchUi.loadResource(Rez.Strings.HeroCredit);
 
         colourMode = false;
         try {
@@ -1160,6 +1170,9 @@ class TwitcherView extends WatchUi.View {
         var lat = lastLat;
         var lng = lastLng;
 
+        if (lat < -60) {
+            return "an";
+        }
         if (lng >= -170 && lng < -30) {
             if (lat >= 8) {
                 return "na";
@@ -1187,6 +1200,7 @@ class TwitcherView extends WatchUi.View {
         if (key.equals("as")) { return "heron"; }
         if (key.equals("oc")) { return "duck"; }
         if (key.equals("sa")) { return "raptor"; }
+        if (key.equals("an")) { return "bird"; }
         return "bird";
     }
 
@@ -1196,6 +1210,7 @@ class TwitcherView extends WatchUi.View {
         if (key.equals("as")) { return 0x7A2E4D; }
         if (key.equals("oc")) { return 0x1F5F8A; }
         if (key.equals("sa")) { return 0x8A3B1F; }
+        if (key.equals("an")) { return 0x666666; }
         return 0x3A6EA5;
     }
 
@@ -1220,21 +1235,35 @@ class TwitcherView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        var side = w < h ? w : h;
-        var box = (side * 0.62).toNumber();
         var off = (heroShift % 2 == 0) ? 3 : -3;
+        var hero = art.get("hero_" + key);
+        var havePhoto = false;
 
-        dc.setColor(heroAccentFor(key), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy - (h * 0.06).toNumber(), (box / 2) + 10);
-
-        var bmp = art.get(heroIconFor(key));
-        if (bmp != null) {
+        if (hero != null) {
             try {
-                dc.drawScaledBitmap(cx - box / 2 + off,
-                    cy - (h * 0.06).toNumber() - box / 2 + off, box, box, bmp);
+                dc.drawScaledBitmap(off, off, w, h, hero);
+                havePhoto = true;
             } catch (e) {
-                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawBitmap(cx - 15 + off, cy - 60 + off, bmp);
+                havePhoto = false;
+            }
+        }
+
+        if (!havePhoto) {
+            var side = w < h ? w : h;
+            var box = (side * 0.62).toNumber();
+
+            dc.setColor(heroAccentFor(key), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(cx, cy - (h * 0.06).toNumber(), (box / 2) + 10);
+
+            var bmp = art.get(heroIconFor(key));
+            if (bmp != null) {
+                try {
+                    dc.drawScaledBitmap(cx - box / 2 + off,
+                        cy - (h * 0.06).toNumber() - box / 2 + off, box, box, bmp);
+                } catch (e) {
+                    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                    dc.drawBitmap(cx - 15 + off, cy - 60 + off, bmp);
+                }
             }
         }
 
@@ -1251,16 +1280,45 @@ class TwitcherView extends WatchUi.View {
 
         var gY = cy + (h * 0.14).toNumber();
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var gH = dc.getFontHeight(font);
+
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 1, gY + 1, font, g, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, gY + dc.getFontHeight(font) + 7, Graphics.FONT_XTINY,
+            msg, Graphics.TEXT_JUSTIFY_CENTER);
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, gY, font, g, Graphics.TEXT_JUSTIFY_CENTER);
 
-        dc.setColor(muted, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, gY + dc.getFontHeight(font) + 6, Graphics.FONT_XTINY,
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 1, gY + gH + 7, Graphics.FONT_XTINY,
+            msg, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, gY + gH + 6, Graphics.FONT_XTINY,
             msg, Graphics.TEXT_JUSTIFY_CENTER);
 
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 1, h - fh - 7, Graphics.FONT_XTINY,
+            "DOWN for list", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, h - fh - 8, Graphics.FONT_XTINY, "DOWN for list",
             Graphics.TEXT_JUSTIFY_CENTER);
+
+        if (heroCredit != null && !heroCredit.equals("")) {
+            var cw = dc.getTextWidthInPixels(heroCredit, Graphics.FONT_XTINY);
+            if (cw > w - 8) {
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(0, h - 2 * fh - 10, w, fh + 4);
+                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            } else {
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(cx + 1, h - 2 * fh - 9, Graphics.FONT_XTINY,
+                    heroCredit, Graphics.TEXT_JUSTIFY_CENTER);
+                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            }
+            dc.drawText(cx, h - 2 * fh - 10, Graphics.FONT_XTINY,
+                heroCredit, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     function onUpdate(dc as Dc) as Void {

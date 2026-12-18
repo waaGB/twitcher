@@ -8,4 +8,5 @@
     <string id="SettingColourPrompt">Off gives a plain black and white display, which uses less battery on AMOLED watches</string>
     <string id="SettingTouch">Touch-friendly list</string>
     <string id="SettingTouchPrompt">Bigger rows; tap a row to select it, tap again to open</string>
+    <string id="HeroCredit">Hero photos: CC-licensed via Macaulay Library - see README credits</string>
 </strings>
