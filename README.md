@@ -94,7 +94,7 @@ Bird observation data comes from [eBird](https://ebird.org), run by the Cornell 
 | hero_af | Africa | Giles Laurent — [Lilac-breasted Roller in flight, Etosha NP](https://commons.wikimedia.org/wiki/File:005_Lilac-breasted_roller_in_flight_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_as | Asia | Tonynirappathu — [Bar-headed Goose, Koothakulam](https://commons.wikimedia.org/wiki/File:Bar_headed_goose_at_koothakulam_08.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_oc | Oceania | Rowan.Murphy04 — [Major Mitchell's Cockatoo](https://commons.wikimedia.org/wiki/File:Lophochroa_leadbeateri_-_Major_Mitchell%27s_cockatoo.JPG) | CC BY-SA 4.0 | Wikimedia Commons |
-| hero_an | Antarctica | TBD | TBD | TBD |
+| hero_an | Antarctica | ravas51 — [Adélie Penguins, South Shetland Islands](https://commons.wikimedia.org/wiki/File:Adelie_penguins_in_the_South_Shetland_Islands.jpg) | CC BY-SA 2.0 | Wikimedia Commons |
 
 ## Licence
 
