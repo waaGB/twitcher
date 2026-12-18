@@ -84,7 +84,7 @@ Bird observation data comes from [eBird](https://ebird.org), run by the Cornell 
 
 ### Hero photos (AMOLED opening screen)
 
-`resources/drawables/hero_*.png` are placeholders. Replace them with photos from the [Macaulay Library](https://search.macaulaylibrary.org/catalog) that the contributor released under a **Creative Commons license (CC0, CC BY or CC BY-SA)** — check the license shown on each asset's catalog page; all-rights-reserved media may not be used even with credit. Keep each file small (the resource compiler packs them into the .iq). Record photographer, license and ML catalog number for each continent here, and update the `HeroCredit` string in `resources/strings/strings.xml`, which is shown on the hero screen:
+`resources/drawables/hero_*.jpg` are the seven hero photos, all from [Wikimedia Commons](https://commons.wikimedia.org) under CC BY-SA (see table below). Commons file pages always state the license — only use files marked CC0 / CC BY / CC BY-SA / public domain; all-rights-reserved media may not be used even with credit. The files are packed as JPEG (`packingFormat="jpg"`) to keep the .iq small. The `HeroCredit` string in `resources/strings/strings.xml` is shown on the hero screen:
 
 | Slot | Continent | Photographer | License | ML catalog no. |
 | --- | --- | --- | --- | --- |
