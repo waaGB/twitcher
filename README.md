@@ -90,7 +90,7 @@ Bird observation data comes from [eBird](https://ebird.org), run by the Cornell 
 | --- | --- | --- | --- | --- |
 | hero_na | North America | TBD | TBD | TBD |
 | hero_sa | South America | TBD | TBD | TBD |
-| hero_eu | Europe | TBD | TBD | TBD |
+| hero_eu | Europe | TBD (asset [ML 617227873](https://macaulaylibrary.org/asset/617227873)) | verify on asset page — must be CC0/CC BY/CC BY-SA | 617227873 |
 | hero_af | Africa | TBD | TBD | TBD |
 | hero_as | Asia | TBD | TBD | TBD |
 | hero_oc | Oceania | TBD | TBD | TBD |
