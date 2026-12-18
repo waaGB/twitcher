@@ -92,7 +92,7 @@ Bird observation data comes from [eBird](https://ebird.org), run by the Cornell 
 | hero_sa | South America | Charles J. Sharp — [Andean Condor in flight, Farellones, Chile](https://commons.wikimedia.org/wiki/File:Andean_condor_(Vultur_gryphus)_male_in_flight_Farellones.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_eu | Europe | fveronesi1 — [Red-footed Falcon fem - Slovenia 5P5A9320.jpg](https://commons.wikimedia.org/wiki/File:Red-footed_Falcon_fem_-_Slovenia_5P5A9320.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_af | Africa | Giles Laurent — [Lilac-breasted Roller in flight, Etosha NP](https://commons.wikimedia.org/wiki/File:005_Lilac-breasted_roller_in_flight_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
-| hero_as | Asia | TBD | TBD | TBD |
+| hero_as | Asia | Tonynirappathu — [Bar-headed Goose, Koothakulam](https://commons.wikimedia.org/wiki/File:Bar_headed_goose_at_koothakulam_08.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_oc | Oceania | Rowan.Murphy04 — [Major Mitchell's Cockatoo](https://commons.wikimedia.org/wiki/File:Lophochroa_leadbeateri_-_Major_Mitchell%27s_cockatoo.JPG) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_an | Antarctica | TBD | TBD | TBD |
 
