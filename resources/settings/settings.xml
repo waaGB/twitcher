@@ -11,4 +11,7 @@
     <setting propertyKey="@Properties.useColour" title="@Strings.SettingColour" prompt="@Strings.SettingColourPrompt">
         <settingConfig type="boolean" />
     </setting>
+    <setting propertyKey="@Properties.touchUi" title="@Strings.SettingTouch" prompt="@Strings.SettingTouchPrompt">
+        <settingConfig type="boolean" />
+    </setting>
 </settings>

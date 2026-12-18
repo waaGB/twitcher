@@ -7,6 +7,10 @@ Twitcher reads your watch's GPS position and asks eBird what has been reported n
 
 It does not identify birds. It has no photos, no sound recognition, and no idea what you are actually looking at. It tells you what other people have seen near where you are standing, which is sometimes enough to narrow things down.
 
+On AMOLED watches the app opens with a full-screen greeting ("Good morning" / "Good afternoon" / "Good evening") over a large bird silhouette that changes with your continent, while it waits for GPS. Scroll down to jump straight into the list.
+
+Species you want to double-check later can be saved to a personal notes list (up to 10): open a species and press MENU to add it, or MENU again to remove it. The NOTES row at the bottom of the main list shows everything you have saved.
+
 ## Screenshot
 
 <img width="562" height="563" alt="Screenshot" src="https://github.com/user-attachments/assets/f7bed1a8-9e31-4c7c-812d-e44fd8acb375" />
@@ -36,6 +40,8 @@ Keys are usually issued immediately.
 | eBird API key | empty | required |
 | Search radius | 15 km | 1–50 |
 | Days to look back | 7 | 1–30 |
+| Colour theme | on | on/off (AMOLED only) |
+| Touch-friendly list | off | on/off |
 
 ## Using it
 
@@ -43,6 +49,8 @@ Open Twitcher from the glance loop or the apps list.
 
 - **UP / DOWN** scrolls the list
 - **START** forces a refresh, including a new GPS fix
+- **SELECT** opens a species; on the species page **MENU** adds it to (or removes it from) your notes, **BACK** goes back
+- With "Touch-friendly list" enabled, **tap** a row to select it and tap again to open it
 
 The first load needs a GPS position, so it may take a few seconds outdoors and considerably longer indoors. If the watch cannot get a fix it will retry for about a minute and then stop, at which point pressing START tries again.
 
@@ -73,6 +81,20 @@ Twitcher collects nothing, stores nothing about you, and sends nothing anywhere 
 ## Credits
 
 Bird observation data comes from [eBird](https://ebird.org), run by the Cornell Lab of Ornithology. eBird's data is contributed by tens of thousands of volunteer birdwatchers. If you find this useful, consider [submitting your own checklists](https://ebird.org/submit).
+
+### Hero photos (AMOLED opening screen)
+
+`resources/drawables/hero_*.jpg` are the seven hero photos, all from [Wikimedia Commons](https://commons.wikimedia.org) under CC BY-SA (see table below). Commons file pages always state the license — only use files marked CC0 / CC BY / CC BY-SA / public domain; all-rights-reserved media may not be used even with credit. The files are packed as JPEG (`packingFormat="jpg"`) to keep the .iq small. The `HeroCredit` string in `resources/strings/strings.xml` is shown on the hero screen:
+
+| Slot | Continent | Photographer | License | ML catalog no. |
+| --- | --- | --- | --- | --- |
+| hero_na | North America | Paul Danese — [Killdeer, Hammonasset Beach SP, CT](https://commons.wikimedia.org/wiki/File:20250321_killdeer_hammonasset_beach_sp_PD202810.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_sa | South America | Charles J. Sharp — [Andean Condor in flight, Farellones, Chile](https://commons.wikimedia.org/wiki/File:Andean_condor_(Vultur_gryphus)_male_in_flight_Farellones.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_eu | Europe | fveronesi1 — [Red-footed Falcon fem - Slovenia 5P5A9320.jpg](https://commons.wikimedia.org/wiki/File:Red-footed_Falcon_fem_-_Slovenia_5P5A9320.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_af | Africa | Giles Laurent — [Lilac-breasted Roller in flight, Etosha NP](https://commons.wikimedia.org/wiki/File:005_Lilac-breasted_roller_in_flight_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_as | Asia | Tonynirappathu — [Bar-headed Goose, Koothakulam](https://commons.wikimedia.org/wiki/File:Bar_headed_goose_at_koothakulam_08.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_oc | Oceania | Rowan.Murphy04 — [Major Mitchell's Cockatoo](https://commons.wikimedia.org/wiki/File:Lophochroa_leadbeateri_-_Major_Mitchell%27s_cockatoo.JPG) | CC BY-SA 4.0 | Wikimedia Commons |
+| hero_an | Antarctica | ravas51 — [Adélie Penguins, South Shetland Islands](https://commons.wikimedia.org/wiki/File:Adelie_penguins_in_the_South_Shetland_Islands.jpg) | CC BY-SA 2.0 | Wikimedia Commons |
 
 ## Licence
 

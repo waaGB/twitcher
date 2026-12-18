@@ -13,6 +13,7 @@ class TwitcherView extends WatchUi.View {
 
     const CAP = 24;
     const MAX_TRIES = 12;
+    const NOTES_CAP = 10;
     const EASE = 0.18;
 
     const MARQ_GAP   = 44;
@@ -53,6 +54,17 @@ class TwitcherView extends WatchUi.View {
 
     hidden var sel = -1;
     hidden var detail = -1;
+    hidden var page = 0;
+    hidden var detailFrom = 0;
+    hidden var heroOn = false;
+    hidden var heroShift = 0;
+    hidden var touchUi = false;
+    hidden var flash = null;
+    hidden var mainCache = null;
+    hidden var lastRowH = 32;
+    hidden var lastW = 240;
+    hidden var lastH = 240;
+    hidden var heroCredit = "";
 
     hidden var colourT = 0.0;
     hidden var fadeTimer = null;
@@ -76,6 +88,15 @@ class TwitcherView extends WatchUi.View {
         art.put("raptor", WatchUi.loadResource(Rez.Drawables.IconRaptor));
         art.put("heron", WatchUi.loadResource(Rez.Drawables.IconHeron));
         art.put("bird", WatchUi.loadResource(Rez.Drawables.IconBird));
+        art.put("hero_na", WatchUi.loadResource(Rez.Drawables.HeroNA));
+        art.put("hero_sa", WatchUi.loadResource(Rez.Drawables.HeroSA));
+        art.put("hero_eu", WatchUi.loadResource(Rez.Drawables.HeroEU));
+        art.put("hero_af", WatchUi.loadResource(Rez.Drawables.HeroAF));
+        art.put("hero_as", WatchUi.loadResource(Rez.Drawables.HeroAS));
+        art.put("hero_oc", WatchUi.loadResource(Rez.Drawables.HeroOC));
+        art.put("hero_an", WatchUi.loadResource(Rez.Drawables.HeroAN));
+
+        heroCredit = WatchUi.loadResource(Rez.Strings.HeroCredit);
 
         colourMode = false;
         try {
@@ -94,6 +115,9 @@ class TwitcherView extends WatchUi.View {
             }
         }
 
+        touchUi = prop("touchUi") == true;
+        heroOn = colourMode;
+
         var rowH = rowHeight(dc);
         visible = (dc.getHeight() * 0.66).toNumber() / rowH;
 
@@ -107,8 +131,14 @@ class TwitcherView extends WatchUi.View {
 
     hidden function rowHeight(dc) {
         var h = dc.getFontHeight(Graphics.FONT_XTINY) + 6;
+        if (touchUi) {
+            h = h + 14;
+        }
         if (h < 32) {
             h = 32;
+        }
+        if (touchUi && h < 46) {
+            h = 46;
         }
         return h;
     }
@@ -136,6 +166,8 @@ class TwitcherView extends WatchUi.View {
 
     function tick() as Void {
         tries = tries + 1;
+        heroShift = heroShift + 1;
+        WatchUi.requestUpdate();
 
         if (tries > MAX_TRIES) {
             if (rows == 0) {
@@ -156,6 +188,10 @@ class TwitcherView extends WatchUi.View {
         scroll = 0;
         sel = -1;
         detail = -1;
+        page = 0;
+        detailFrom = 0;
+        flash = null;
+        heroOn = colourMode;
         done = false;
         status = "Refreshing...";
 
@@ -177,8 +213,25 @@ class TwitcherView extends WatchUi.View {
         return rowKind[i].equals("bird") || rowKind[i].equals("birdalt");
     }
 
+    hidden function isSelectable(i) {
+        if (i < 0 || i >= rows) {
+            return false;
+        }
+        var k = rowKind[i];
+        return k.equals("bird") || k.equals("birdalt") ||
+               k.equals("birdnote") || k.equals("notes") || k.equals("back");
+    }
+
     function moveSel(n) as Void {
-        if (rows == 0 || detail >= 0) {
+        if (detail >= 0) {
+            return;
+        }
+        if (heroOn && colourMode) {
+            heroOn = false;
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (rows == 0) {
             return;
         }
 
@@ -189,7 +242,7 @@ class TwitcherView extends WatchUi.View {
             if (i < 0 || i >= rows) {
                 return;
             }
-            if (isBird(i)) {
+            if (isSelectable(i)) {
                 break;
             }
         }
@@ -237,9 +290,162 @@ class TwitcherView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    function openDetail() as Void {
-        if (isBird(sel)) {
+    hidden function loadNotes() {
+        var v = null;
+        try {
+            v = Application.Storage.getValue("notes");
+        } catch (e) {
+            v = null;
+        }
+        if (v instanceof Lang.Array) {
+            return v;
+        }
+        return new [0];
+    }
+
+    hidden function saveNotes(notes) {
+        try {
+            Application.Storage.setValue("notes", notes);
+        } catch (e) {
+        }
+    }
+
+    hidden function noteIndexOf(notes, name) {
+        for (var i = 0; i < notes.size(); i++) {
+            var d = notes[i];
+            if (d instanceof Lang.Dictionary) {
+                var n = d.get("name");
+                if (n != null && n.equals(name)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    hidden function notesCount() {
+        return loadNotes().size();
+    }
+
+    hidden function refreshNotesRow() {
+        if (page != 0) {
+            return;
+        }
+        for (var i = 0; i < rows; i++) {
+            if (rowKind[i].equals("notes")) {
+                rowText[i] = "NOTES (" + notesCount() + ")";
+                return;
+            }
+        }
+        if (rows < CAP) {
+            addRow("NOTES (" + notesCount() + ")", null, "notes", "", "", "", "");
+        }
+    }
+
+    hidden function cacheMain() {
+        mainCache = new [rows];
+        for (var i = 0; i < rows; i++) {
+            mainCache[i] = {
+                "text" => rowText[i], "icon" => rowIcon[i], "kind" => rowKind[i],
+                "sci" => rowSci[i], "cnt" => rowCount[i],
+                "date" => rowDate[i], "loc" => rowLoc[i]
+            };
+        }
+    }
+
+    hidden function restoreMain() {
+        rows = 0;
+        if (mainCache != null) {
+            for (var i = 0; i < mainCache.size(); i++) {
+                var d = mainCache[i];
+                addRow(d.get("text"), d.get("icon"), d.get("kind"),
+                    d.get("sci"), d.get("cnt"), d.get("date"), d.get("loc"));
+            }
+        }
+    }
+
+    function showNotes() as Void {
+        cacheMain();
+        rows = 0;
+        scroll = 0;
+        sel = -1;
+        detail = -1;
+        flash = null;
+        page = 1;
+
+        addRow("NOTES", null, "head", "", "", "", "");
+
+        var notes = loadNotes();
+        for (var i = 0; i < notes.size(); i++) {
+            var d = notes[i];
+            var name = str(d.get("name"));
+            addRow(name, groupFor(name), "birdnote",
+                str(d.get("sci")), str(d.get("cnt")),
+                str(d.get("date")), str(d.get("loc")));
+        }
+
+        if (notes.size() == 0) {
+            addRow("Nothing saved yet", null, "foot", "", "", "", "");
+        }
+
+        addRow("BACK", null, "back", "", "", "", "");
+
+        for (var i = 0; i < rows; i++) {
+            if (isSelectable(i)) {
+                sel = i;
+                break;
+            }
+        }
+
+        WatchUi.requestUpdate();
+    }
+
+    function showMain() as Void {
+        page = 0;
+        detail = -1;
+        detailFrom = 0;
+        flash = null;
+        sel = -1;
+        scroll = 0;
+        restoreMain();
+
+        for (var i = 0; i < rows; i++) {
+            if (isBird(i)) {
+                sel = i;
+                break;
+            }
+        }
+
+        WatchUi.requestUpdate();
+    }
+
+    function onSelectPressed() as Void {
+        if (heroOn && colourMode) {
+            heroOn = false;
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (rows == 0) {
+            return;
+        }
+        if (detail >= 0 || sel < 0 || sel >= rows) {
+            return;
+        }
+
+        var k = rowKind[sel];
+
+        if (k.equals("notes")) {
+            showNotes();
+            return;
+        }
+        if (k.equals("back")) {
+            showMain();
+            return;
+        }
+        if (isBird(sel) || k.equals("birdnote")) {
             detail = sel;
+            detailFrom = page;
+            flash = null;
             marqOff = -(MARQ_PAUSE * MARQ_STEP);
             marqMax = 0;
 
@@ -252,14 +458,127 @@ class TwitcherView extends WatchUi.View {
         }
     }
 
-    function closeDetail() as Boolean {
+    function onBackPressed() as Boolean {
         if (detail >= 0) {
             detail = -1;
+            flash = null;
             stopMarq();
             WatchUi.requestUpdate();
             return true;
         }
+        if (page == 1) {
+            showMain();
+            return true;
+        }
         return false;
+    }
+
+    function onMenuPressed() as Boolean {
+        if (detail >= 0) {
+            var name = rowText[detail];
+            var notes = loadNotes();
+            var idx = noteIndexOf(notes, name);
+
+            if (idx >= 0) {
+                var nn = new [0];
+                for (var i = 0; i < notes.size(); i++) {
+                    if (i != idx) {
+                        nn.add(notes[i]);
+                    }
+                }
+                saveNotes(nn);
+                flash = "Removed from notes";
+
+                if (detailFrom == 1) {
+                    detail = -1;
+                    stopMarq();
+                    showNotes();
+                    return true;
+                }
+                refreshNotesRow();
+            } else {
+                if (notes.size() >= NOTES_CAP) {
+                    flash = "Notes full (" + NOTES_CAP + " max)";
+                } else {
+                    notes.add({
+                        "name" => name, "sci" => rowSci[detail],
+                        "cnt" => rowCount[detail], "date" => rowDate[detail],
+                        "loc" => rowLoc[detail]
+                    });
+                    saveNotes(notes);
+                    flash = "Added to notes";
+                    refreshNotesRow();
+                }
+            }
+
+            WatchUi.requestUpdate();
+            return true;
+        }
+
+        if (page == 1) {
+            return true;
+        }
+
+        refresh();
+        return true;
+    }
+
+    function tapAt(y) as Void {
+        if (!touchUi || detail >= 0) {
+            return;
+        }
+        if (heroOn && colourMode) {
+            heroOn = false;
+            WatchUi.requestUpdate();
+            return;
+        }
+        if (rows == 0) {
+            return;
+        }
+
+        var rowH = lastRowH;
+        var shown = visible;
+        if (shown > rows) {
+            shown = rows;
+        }
+        var cy = lastH / 2;
+        var startY = cy - ((shown * rowH) / 2);
+        var i = ((y - startY).toNumber() / rowH);
+        if (i < 0) {
+            i = 0;
+        }
+        var idx = scroll + i;
+        if (idx >= rows) {
+            idx = rows - 1;
+        }
+        if (idx < 0 || !isSelectable(idx)) {
+            return;
+        }
+
+        if (idx == sel) {
+            onSelectPressed();
+            return;
+        }
+
+        sel = idx;
+        if (sel < scroll + 1) {
+            scroll = sel - 1;
+        }
+        if (sel > scroll + visible - 2) {
+            scroll = sel - visible + 2;
+        }
+        var maxScroll = rows - visible;
+        if (maxScroll < 0) {
+            maxScroll = 0;
+        }
+        if (scroll > maxScroll) {
+            scroll = maxScroll;
+        }
+        if (scroll < 0) {
+            scroll = 0;
+        }
+        startFade();
+        WatchUi.requestUpdate();
     }
 
     hidden function altStart() {
@@ -707,6 +1026,7 @@ class TwitcherView extends WatchUi.View {
             }
             addRow("eBird / Cornell Lab", null, "foot", "", "", "", "");
             addRow("MENU to refresh", null, "foot", "", "", "", "");
+            addRow("NOTES (" + notesCount() + ")", null, "notes", "", "", "", "");
 
             if (sel < 0) {
                 for (var i = 0; i < rows; i++) {
@@ -828,6 +1148,185 @@ class TwitcherView extends WatchUi.View {
         y = y + lh;
 
         marquee(dc, rowLoc[i], cx, y, maxW, muted, fh);
+
+        var hintY = cy + (lh * 2) + 6;
+        var h1 = flash;
+        if (h1 == null) {
+            if (detailFrom == 1 || noteIndexOf(loadNotes(), rowText[i]) >= 0) {
+                h1 = "MENU: Remove from notes";
+            } else {
+                h1 = "MENU: Add to notes";
+            }
+        }
+
+        dc.setColor(muted, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, hintY, Graphics.FONT_XTINY, h1,
+            Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, hintY + lh, Graphics.FONT_XTINY, "BACK",
+            Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    hidden function continentKey() {
+        if (lastLat == null || lastLng == null) {
+            return "na";
+        }
+        var lat = lastLat;
+        var lng = lastLng;
+
+        if (lat < -60) {
+            return "an";
+        }
+        if (lng >= -170 && lng < -30) {
+            if (lat >= 8) {
+                return "na";
+            }
+            return "sa";
+        }
+        if (lng >= -30 && lng < 60) {
+            if (lat >= 15) {
+                return "eu";
+            }
+            return "af";
+        }
+        if (lng >= 60 && lng < 180) {
+            if (lat <= -10 && lng >= 110) {
+                return "oc";
+            }
+            return "as";
+        }
+        return "na";
+    }
+
+    hidden function heroIconFor(key) {
+        if (key.equals("eu")) { return "passerine"; }
+        if (key.equals("af")) { return "wader"; }
+        if (key.equals("as")) { return "heron"; }
+        if (key.equals("oc")) { return "duck"; }
+        if (key.equals("sa")) { return "raptor"; }
+        if (key.equals("an")) { return "bird"; }
+        return "bird";
+    }
+
+    hidden function heroAccentFor(key) {
+        if (key.equals("eu")) { return 0x2E6B4F; }
+        if (key.equals("af")) { return 0x8A6D1F; }
+        if (key.equals("as")) { return 0x7A2E4D; }
+        if (key.equals("oc")) { return 0x1F5F8A; }
+        if (key.equals("sa")) { return 0x8A3B1F; }
+        if (key.equals("an")) { return 0x666666; }
+        return 0x3A6EA5;
+    }
+
+    hidden function greeting() {
+        var hr = System.getClockTime().hour;
+        if (hr < 12) {
+            return "Good morning";
+        }
+        if (hr < 18) {
+            return "Good afternoon";
+        }
+        return "Good evening";
+    }
+
+    hidden function drawHero(dc, muted) {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var cy = h / 2;
+        var key = continentKey();
+
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+
+        var off = (heroShift % 2 == 0) ? 3 : -3;
+        var hero = art.get("hero_" + key);
+        var havePhoto = false;
+
+        var arcY = cy - (h * 0.24).toNumber();
+
+        if (hero != null) {
+            try {
+                var zoom = 1.3;
+                var dw = (w * zoom).toNumber();
+                var dh = (h * zoom).toNumber();
+
+                dc.setClip(0, 0, w, h);
+                dc.drawScaledBitmap(cx - dw / 2 + off, cy - dh / 2 + off, dw, dh, hero);
+                dc.clearClip();
+
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(cx, cy + (h * 0.62).toNumber(), (h * 0.86).toNumber());
+
+                havePhoto = true;
+            } catch (e) {
+                havePhoto = false;
+            }
+        }
+
+        if (!havePhoto) {
+            var side = w < h ? w : h;
+            var box = (side * 0.62).toNumber();
+
+            dc.setColor(heroAccentFor(key), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(cx, cy - (h * 0.06).toNumber(), (box / 2) + 10);
+
+            var bmp = art.get(heroIconFor(key));
+            if (bmp != null) {
+                try {
+                    dc.drawScaledBitmap(cx - box / 2 + off,
+                        cy - (h * 0.06).toNumber() - box / 2 + off, box, box, bmp);
+                } catch (e) {
+                    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                    dc.drawBitmap(cx - 15 + off, cy - 60 + off, bmp);
+                }
+            }
+        }
+
+        var msg = status;
+        if (msg == null) {
+            msg = rows > 0 ? "Ready" : "Waiting for GPS";
+        }
+
+        var g = greeting();
+        var font = Graphics.FONT_LARGE;
+        if (dc.getTextWidthInPixels(g, font) > w - 24) {
+            font = Graphics.FONT_MEDIUM;
+        }
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var gH = dc.getFontHeight(font);
+
+        var gY = cy - (h * 0.34).toNumber();
+
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 1, gY + 1, font, g, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, gY, font, g, Graphics.TEXT_JUSTIFY_CENTER);
+
+        var sY = gY + gH + 6;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 1, sY + 1, Graphics.FONT_XTINY, msg,
+            Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, sY, Graphics.FONT_XTINY, msg,
+            Graphics.TEXT_JUSTIFY_CENTER);
+
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy + (h * 0.22).toNumber(), Graphics.FONT_XTINY,
+            "DOWN for list", Graphics.TEXT_JUSTIFY_CENTER);
+
+        if (heroCredit != null && !heroCredit.equals("")) {
+            var credit = heroCredit;
+            while (credit.length() > 4 &&
+                   dc.getTextWidthInPixels(credit, Graphics.FONT_XTINY) > w - 16) {
+                credit = credit.substring(0, credit.length() - 1);
+            }
+            if (dc.getTextWidthInPixels(credit, Graphics.FONT_XTINY) > w - 16) {
+                credit = credit.substring(0, credit.length() - 4) + "...";
+            }
+            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h - (fh * 2) - 6, Graphics.FONT_XTINY,
+                credit, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -836,10 +1335,18 @@ class TwitcherView extends WatchUi.View {
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
         var w = dc.getWidth();
 
+        lastW = dc.getWidth();
+        lastH = dc.getHeight();
+
         var muted = Graphics.COLOR_LT_GRAY;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
+
+        if (heroOn && colourMode && page == 0 && detail < 0) {
+            drawHero(dc, muted);
+            return;
+        }
 
         if (colourMode) {
             muted = blend(TEAL_MUTE, AMBER_MUTE, colourT);
@@ -876,6 +1383,7 @@ class TwitcherView extends WatchUi.View {
         }
 
         var rowH = rowHeight(dc);
+        lastRowH = rowH;
         var shown = visible;
         if (shown > rows) {
             shown = rows;
@@ -930,7 +1438,8 @@ class TwitcherView extends WatchUi.View {
                 var textX = left + 36;
                 var maxW = (cx + half) - textX;
 
-                var bmp = art.get(rowIcon[idx]);
+                var ik = rowIcon[idx];
+                var bmp = (ik != null) ? art.get(ik) : null;
                 if (bmp != null) {
                     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
                     dc.drawBitmap(left, y + 1, bmp);
