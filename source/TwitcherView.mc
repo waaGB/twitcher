@@ -1238,10 +1238,39 @@ class TwitcherView extends WatchUi.View {
         var off = (heroShift % 2 == 0) ? 3 : -3;
         var hero = art.get("hero_" + key);
         var havePhoto = false;
+        var winTop = 0;
+        var winH = 0;
 
         if (hero != null) {
             try {
-                dc.drawScaledBitmap(off, off, w, h, hero);
+                var m = (w * 0.09).toNumber();
+                var winW = w - (2 * m);
+                winH = winW;
+                var maxWinH = (h * 0.60).toNumber();
+                if (winH > maxWinH) {
+                    winH = maxWinH;
+                }
+                winTop = ((h - winH) / 2) - (h * 0.05).toNumber();
+                if (winTop < 4) {
+                    winTop = 4;
+                }
+                var r = (winW * 0.14).toNumber();
+
+                dc.setClip(m, winTop, winW, winH);
+                dc.drawScaledBitmap(m + off - 3, winTop + off - 3, winW + 6, winH + 6, hero);
+                dc.clearClip();
+
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(m, winTop, r, r);
+                dc.fillRectangle(w - m - r, winTop, r, r);
+                dc.fillRectangle(m, winTop + winH - r, r, r);
+                dc.fillRectangle(w - m - r, winTop + winH - r, r, r);
+
+                dc.setPenWidth(2);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawRoundedRectangle(m, winTop, winW, winH, r);
+                dc.setPenWidth(1);
+
                 havePhoto = true;
             } catch (e) {
                 havePhoto = false;
@@ -1279,6 +1308,9 @@ class TwitcherView extends WatchUi.View {
         }
 
         var gY = cy + (h * 0.14).toNumber();
+        if (havePhoto) {
+            gY = winTop + winH + 8;
+        }
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
         var gH = dc.getFontHeight(font);
 
