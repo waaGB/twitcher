@@ -226,7 +226,7 @@ class TwitcherView extends WatchUi.View {
         if (detail >= 0) {
             return;
         }
-        if (heroOn && colourMode && rows == 0) {
+        if (heroOn && colourMode) {
             heroOn = false;
             WatchUi.requestUpdate();
             return;
@@ -420,11 +420,12 @@ class TwitcherView extends WatchUi.View {
     }
 
     function onSelectPressed() as Void {
+        if (heroOn && colourMode) {
+            heroOn = false;
+            WatchUi.requestUpdate();
+            return;
+        }
         if (rows == 0) {
-            if (heroOn && colourMode) {
-                heroOn = false;
-                WatchUi.requestUpdate();
-            }
             return;
         }
         if (detail >= 0 || sel < 0 || sel >= rows) {
@@ -523,12 +524,15 @@ class TwitcherView extends WatchUi.View {
     }
 
     function tapAt(y) as Void {
-        if (!touchUi || rows == 0 || detail >= 0) {
+        if (!touchUi || detail >= 0) {
             return;
         }
         if (heroOn && colourMode) {
             heroOn = false;
             WatchUi.requestUpdate();
+            return;
+        }
+        if (rows == 0) {
             return;
         }
 
@@ -1008,7 +1012,6 @@ class TwitcherView extends WatchUi.View {
 
         if (rows > 0) {
             status = null;
-            heroOn = false;
 
             if (nearbyN > 0) {
                 try {
@@ -1281,7 +1284,7 @@ class TwitcherView extends WatchUi.View {
 
         var msg = status;
         if (msg == null) {
-            msg = "Waiting for GPS";
+            msg = rows > 0 ? "Ready" : "Waiting for GPS";
         }
 
         var g = greeting();
@@ -1292,14 +1295,14 @@ class TwitcherView extends WatchUi.View {
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
         var gH = dc.getFontHeight(font);
 
-        var gY = cy - (h * 0.42).toNumber();
+        var gY = cy - (h * 0.34).toNumber();
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 1, gY + 1, font, g, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, gY, font, g, Graphics.TEXT_JUSTIFY_CENTER);
 
-        var sY = arcY - fh - 3;
+        var sY = gY + gH + 6;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx + 1, sY + 1, Graphics.FONT_XTINY, msg,
             Graphics.TEXT_JUSTIFY_CENTER);
@@ -1340,7 +1343,7 @@ class TwitcherView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
 
-        if (heroOn && colourMode && page == 0 && detail < 0 && rows == 0) {
+        if (heroOn && colourMode && page == 0 && detail < 0) {
             drawHero(dc, muted);
             return;
         }
@@ -1435,7 +1438,8 @@ class TwitcherView extends WatchUi.View {
                 var textX = left + 36;
                 var maxW = (cx + half) - textX;
 
-                var bmp = art.get(rowIcon[idx]);
+                var ik = rowIcon[idx];
+                var bmp = (ik != null) ? art.get(ik) : null;
                 if (bmp != null) {
                     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
                     dc.drawBitmap(left, y + 1, bmp);
