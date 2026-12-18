@@ -88,7 +88,7 @@ Bird observation data comes from [eBird](https://ebird.org), run by the Cornell 
 
 | Slot | Continent | Photographer | License | ML catalog no. |
 | --- | --- | --- | --- | --- |
-| hero_na | North America | TBD | TBD | TBD |
+| hero_na | North America | Paul Danese — [Killdeer, Hammonasset Beach SP, CT](https://commons.wikimedia.org/wiki/File:20250321_killdeer_hammonasset_beach_sp_PD202810.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_sa | South America | Charles J. Sharp — [Andean Condor in flight, Farellones, Chile](https://commons.wikimedia.org/wiki/File:Andean_condor_(Vultur_gryphus)_male_in_flight_Farellones.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_eu | Europe | fveronesi1 — [Red-footed Falcon fem - Slovenia 5P5A9320.jpg](https://commons.wikimedia.org/wiki/File:Red-footed_Falcon_fem_-_Slovenia_5P5A9320.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
 | hero_af | Africa | Giles Laurent — [Lilac-breasted Roller in flight, Etosha NP](https://commons.wikimedia.org/wiki/File:005_Lilac-breasted_roller_in_flight_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg) | CC BY-SA 4.0 | Wikimedia Commons |
