@@ -7,6 +7,10 @@ Twitcher reads your watch's GPS position and asks eBird what has been reported n
 
 It does not identify birds. It has no photos, no sound recognition, and no idea what you are actually looking at. It tells you what other people have seen near where you are standing, which is sometimes enough to narrow things down.
 
+On AMOLED watches the app opens with a full-screen greeting ("Good morning" / "Good afternoon" / "Good evening") over a large bird silhouette that changes with your continent, while it waits for GPS. Scroll down to jump straight into the list.
+
+Species you want to double-check later can be saved to a personal notes list (up to 10): open a species and press MENU to add it, or MENU again to remove it. The NOTES row at the bottom of the main list shows everything you have saved.
+
 ## Screenshot
 
 <img width="562" height="563" alt="Screenshot" src="https://github.com/user-attachments/assets/f7bed1a8-9e31-4c7c-812d-e44fd8acb375" />
@@ -36,6 +40,8 @@ Keys are usually issued immediately.
 | eBird API key | empty | required |
 | Search radius | 15 km | 1–50 |
 | Days to look back | 7 | 1–30 |
+| Colour theme | on | on/off (AMOLED only) |
+| Touch-friendly list | off | on/off |
 
 ## Using it
 
@@ -43,6 +49,8 @@ Open Twitcher from the glance loop or the apps list.
 
 - **UP / DOWN** scrolls the list
 - **START** forces a refresh, including a new GPS fix
+- **SELECT** opens a species; on the species page **MENU** adds it to (or removes it from) your notes, **BACK** goes back
+- With "Touch-friendly list" enabled, **tap** a row to select it and tap again to open it
 
 The first load needs a GPS position, so it may take a few seconds outdoors and considerably longer indoors. If the watch cannot get a fix it will retry for about a minute and then stop, at which point pressing START tries again.
 
