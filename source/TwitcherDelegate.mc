@@ -21,25 +21,16 @@ class TwitcherDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() as Boolean {
-        view.onSelectPressed();
+        view.openDetail();
         return true;
     }
 
     function onBack() as Boolean {
-        return view.onBackPressed();
+        return view.closeDetail();
     }
 
     function onMenu() as Boolean {
-        view.onMenuPressed();
+        view.refresh();
         return true;
-    }
-
-    function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        if (view.touchUi) {
-            var c = evt.getCoordinates();
-            view.tapAt(c[1]);
-            return true;
-        }
-        return false;
     }
 }
