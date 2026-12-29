@@ -9,6 +9,9 @@ import Toybox.Math;
 import Toybox.Application;
 import Toybox.System;
 
+// The full version. Watches with very little memory get Diet Twitcher instead
+// (TwitcherViewDiet.mc). monkey.jungle decides which.
+(:full)
 class TwitcherView extends WatchUi.View {
 
     const CAP = 24;

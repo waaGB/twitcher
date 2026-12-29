@@ -1,2 +1,29 @@
 project.manifest = manifest.xml
 project.typecheck = 1
+
+# Most watches get the full version of Twitcher, with the welcome photos.
+base.resourcePath = resources;resources-photos
+base.excludeAnnotations = diet
+
+# These ten give a widget only 64 KB of memory, so they get Diet Twitcher:
+# TwitcherViewDiet.mc and TwitcherDelegateDiet.mc, and no photos.
+descentg1.resourcePath = resources
+descentg1.excludeAnnotations = full
+enduro.resourcePath = resources
+enduro.excludeAnnotations = full
+fenix5.resourcePath = resources
+fenix5.excludeAnnotations = full
+fenix5s.resourcePath = resources
+fenix5s.excludeAnnotations = full
+fenix6.resourcePath = resources
+fenix6.excludeAnnotations = full
+fenix6s.resourcePath = resources
+fenix6s.excludeAnnotations = full
+fr245.resourcePath = resources
+fr245.excludeAnnotations = full
+fr55.resourcePath = resources
+fr55.excludeAnnotations = full
+venusq.resourcePath = resources
+venusq.excludeAnnotations = full
+vivoactive3.resourcePath = resources
+vivoactive3.excludeAnnotations = full

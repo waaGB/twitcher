@@ -1,0 +1,11 @@
+<drawables>
+    <!-- The welcome photos. monkey.jungle leaves this folder out for watches
+         that never show them. -->
+    <bitmap id="HeroNA" filename="hero_na.jpg" packingFormat="jpg" />
+    <bitmap id="HeroSA" filename="hero_sa.jpg" packingFormat="jpg" />
+    <bitmap id="HeroEU" filename="hero_eu.jpg" packingFormat="jpg" />
+    <bitmap id="HeroAF" filename="hero_af.jpg" packingFormat="jpg" />
+    <bitmap id="HeroAS" filename="hero_as.jpg" packingFormat="jpg" />
+    <bitmap id="HeroOC" filename="hero_oc.jpg" packingFormat="jpg" />
+    <bitmap id="HeroAN" filename="hero_an.jpg" packingFormat="jpg" />
+</drawables>

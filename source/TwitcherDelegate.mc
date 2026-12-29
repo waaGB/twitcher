@@ -1,6 +1,8 @@
 import Toybox.WatchUi;
 import Toybox.Lang;
 
+// Buttons and touches for the full version, in TwitcherView.mc.
+(:full)
 class TwitcherDelegate extends WatchUi.BehaviorDelegate {
 
     hidden var view;
