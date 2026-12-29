@@ -1,4 +1,13 @@
 bin/
+gen/
+mir/
+internal-mir/
+external-mir/
 .vscode/
 *.prg
-developer_key.DS_Store
+*.iq
+*.debug.xml
+*-settings.json
+*-fit_contributions.json
+developer_key*
+.DS_Store
