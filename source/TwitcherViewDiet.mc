@@ -39,11 +39,13 @@ class TwitcherView extends WatchUi.View {
     const K_BIRD = 3;
     const K_NOTES = 4;
     const K_BACK = 5;
+    const K_CLEAR = 6;
 
     hidden var list = new [0];
     hidden var aside = null;     // the main list, while Notes is open
     hidden var art = null;
     hidden var noteN = 0;
+    hidden var asking = false;   // CLEAR ALL has been pressed once
 
     hidden var status = "Locating...";
     hidden var menuName = "MENU";
@@ -250,6 +252,7 @@ class TwitcherView extends WatchUi.View {
             WatchUi.requestUpdate();
             return;
         }
+        stopAsking();
 
         var i = sel + n;
         while (i >= 0 && i < list.size() && !isSelectable(i)) {
@@ -324,6 +327,8 @@ class TwitcherView extends WatchUi.View {
 
         if (kind == K_NOTES) {
             showNotes();
+        } else if (kind == K_CLEAR) {
+            clearNotes();
         } else if (kind == K_BACK) {
             showMain();
         } else {
@@ -343,6 +348,11 @@ class TwitcherView extends WatchUi.View {
             stopMarq();
             WatchUi.requestUpdate();
             reload();
+            return true;
+        }
+        if (asking) {
+            stopAsking();
+            WatchUi.requestUpdate();
             return true;
         }
         if (aside != null) {
@@ -399,6 +409,7 @@ class TwitcherView extends WatchUi.View {
         if (i == sel) {
             onSelectPressed();
         } else if (isSelectable(i)) {
+            stopAsking();
             sel = i;
             fitScroll();
             WatchUi.requestUpdate();
@@ -478,23 +489,51 @@ class TwitcherView extends WatchUi.View {
             aside = list;
         }
         list = new [0];
+        asking = false;
         addRow("NOTES", K_HEAD);
 
         var notes = loadNotes();
+        noteN = notes.size();
         for (var i = 0; i < notes.size(); i++) {
             var d = notes[i];
             addBird(d.get("name"), d.get("sci"), d.get("cnt"), d.get("date"), d.get("loc"));
         }
-        if (notes.size() == 0) {
+        if (noteN == 0) {
             addRow("Nothing saved yet", K_FOOT);
+        } else {
+            addRow("CLEAR ALL", K_CLEAR);
         }
         addRow("BACK", K_BACK);
         toTop();
     }
 
+    // CLEAR ALL. The first press asks, and a second one clears the lot.
+    hidden function clearNotes() {
+        if (asking) {
+            try {
+                Application.Storage.setValue("notes", new [0]);
+            } catch (e) {
+            }
+            showNotes();
+            return;
+        }
+        asking = true;
+        list[sel][TEXT] = "SURE?";
+        WatchUi.requestUpdate();
+    }
+
+    // Moving away, or BACK, means no. CLEAR ALL is always the row above BACK.
+    hidden function stopAsking() {
+        if (asking) {
+            asking = false;
+            list[list.size() - 2][TEXT] = "CLEAR ALL";
+        }
+    }
+
     hidden function showMain() {
         list = aside;
         aside = null;
+        asking = false;
         nameNotesRow();
         toTop();
         reload();

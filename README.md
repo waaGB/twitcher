@@ -59,7 +59,7 @@ Open Twitcher from the glance loop or the apps list. The glance shows the top sp
 
 On a touchscreen, swipe to scroll and tap to open the highlighted species.
 
-**NOTES** is the last row of the list, and START opens it. Each note keeps the count, date and place of the sighting you saved, and does not update afterwards.
+**NOTES** is the last row of the list, and START opens it. Each note keeps the count, date and place of the sighting you saved, and does not update afterwards. **CLEAR ALL**, below your notes, removes every one of them. It asks first: press START again to confirm, or BACK to keep them.
 
 Twitcher starts with the last position your watch knew, so the list appears quickly. If the GPS then finds you somewhere else, the list loads again by itself.
 

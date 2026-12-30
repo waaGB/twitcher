@@ -67,6 +67,7 @@ class TwitcherView extends WatchUi.View {
     hidden var sel = -1;
     hidden var detail = -1;
     hidden var page = 0;
+    hidden var asking = false;      // CLEAR ALL has been pressed once
     hidden var detailFrom = 0;
     hidden var heroOn = false;
     hidden var heroT = 0.0;
@@ -457,7 +458,8 @@ class TwitcherView extends WatchUi.View {
         }
         var k = rowKind[i];
         return k.equals("bird") || k.equals("birdalt") ||
-               k.equals("birdnote") || k.equals("notes") || k.equals("back");
+               k.equals("birdnote") || k.equals("notes") ||
+               k.equals("clear") || k.equals("back");
     }
 
     // UP and DOWN. With roll, going past either end carries on round, with
@@ -475,6 +477,7 @@ class TwitcherView extends WatchUi.View {
             }
             return;
         }
+        stopAsking();
 
         var i = sel + n;
 
@@ -644,6 +647,7 @@ class TwitcherView extends WatchUi.View {
         detail = -1;
         flash = null;
         page = 1;
+        asking = false;
 
         addRow("NOTES", null, "head", "", "", "", "");
 
@@ -658,6 +662,8 @@ class TwitcherView extends WatchUi.View {
 
         if (notes.size() == 0) {
             addRow("Nothing saved yet", null, "foot", "", "", "", "");
+        } else {
+            addRow("CLEAR ALL", null, "clear", "", "", "", "");
         }
 
         addRow("BACK", null, "back", "", "", "", "");
@@ -673,8 +679,29 @@ class TwitcherView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // CLEAR ALL. The first press asks, and a second one clears the lot.
+    hidden function clearNotes() {
+        if (asking) {
+            saveNotes(new [0]);
+            showNotes();
+            return;
+        }
+        asking = true;
+        rowText[sel] = "SURE?";
+        WatchUi.requestUpdate();
+    }
+
+    // Moving away, or BACK, means no. CLEAR ALL is always the row above BACK.
+    hidden function stopAsking() {
+        if (asking) {
+            asking = false;
+            rowText[rows - 2] = "CLEAR ALL";
+        }
+    }
+
     function showMain() as Void {
         page = 0;
+        asking = false;
         detail = -1;
         detailFrom = 0;
         flash = null;
@@ -719,6 +746,10 @@ class TwitcherView extends WatchUi.View {
             showNotes();
             return;
         }
+        if (k.equals("clear")) {
+            clearNotes();
+            return;
+        }
         if (k.equals("back")) {
             showMain();
             return;
@@ -746,6 +777,11 @@ class TwitcherView extends WatchUi.View {
             }
             WatchUi.requestUpdate();
             reload();
+            return true;
+        }
+        if (asking) {
+            stopAsking();
+            WatchUi.requestUpdate();
             return true;
         }
         if (page == 1) {
@@ -863,6 +899,7 @@ class TwitcherView extends WatchUi.View {
             return;
         }
         if (sel < scroll || sel >= scroll + visible) {
+            stopAsking();
             for (var i = scroll; i < rows; i++) {
                 if (isSelectable(i)) {
                     sel = i;
@@ -919,6 +956,7 @@ class TwitcherView extends WatchUi.View {
             return;
         }
 
+        stopAsking();
         sel = idx;
         fitScroll();
         startFade();
