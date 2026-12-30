@@ -31,6 +31,7 @@ class TwitcherView extends WatchUi.View {
     const SHADE      = 0x080A0E;
     const CREDIT     = 0x7A7E84;
     const HERO_MS    = 800.0;
+    const SLIDE_MS   = 400.0;
     const FADE_START = 0.30;
     const FADE_END   = 0.70;
 
@@ -51,6 +52,7 @@ class TwitcherView extends WatchUi.View {
     hidden var nearbyN = 0;
 
     hidden var status = "Locating...";
+    hidden var menuName = "MENU";
     hidden var timer = null;
     hidden var done = false;
     hidden var art = null;
@@ -59,7 +61,8 @@ class TwitcherView extends WatchUi.View {
     hidden var scroll = 0;
     hidden var visible = 5;
     hidden var tries = 0;
-    hidden var colourMode = true;
+    hidden var amoled = false;      // these watches get the title screen
+    hidden var colourMode = false;  // the list is in colour
 
     hidden var sel = -1;
     hidden var detail = -1;
@@ -68,6 +71,10 @@ class TwitcherView extends WatchUi.View {
     hidden var heroOn = false;
     hidden var heroT = 0.0;
     hidden var heroStart = null;
+    hidden var slideStart = null;   // set while the photo and list swap places
+    hidden var slideOut = false;    // true if the photo is the one leaving
+    hidden var slideSide = -1;      // it goes by the top (-1) or bottom (1)
+    hidden var slider = null;
     hidden var softFill = false;
     hidden var creditFont = Graphics.FONT_XTINY;
     hidden var touchUi = false;
@@ -92,6 +99,9 @@ class TwitcherView extends WatchUi.View {
     hidden var lateData = null;
     hidden var dragOff = 0;
     hidden var busy = false;
+    hidden var settled = false;     // the GPS has had its say, so it can rest
+    hidden var goodFix = false;     // and what it had was a proper fix
+    hidden var moved = false;       // the list is for a place you've left
     hidden var marqOff = 0;
     hidden var marqMax = 0;
     hidden var marqTimer = null;
@@ -112,17 +122,23 @@ class TwitcherView extends WatchUi.View {
         art.put("heron", WatchUi.loadResource(Rez.Drawables.IconHeron));
         art.put("bird", WatchUi.loadResource(Rez.Drawables.IconBird));
 
-        colourMode = false;
+        amoled = false;
         try {
             var s = System.getDeviceSettings();
+            // On watches with an UP button, MENU means holding it down.
+            if ((s.inputButtons & System.BUTTON_INPUT_UP) != 0) {
+                menuName = "Hold UP";
+            }
             if (s has :requiresBurnInProtection && s.requiresBurnInProtection == true) {
-                colourMode = true;
+                amoled = true;
             }
         } catch (e) {
-            colourMode = false;
+            amoled = false;
         }
 
-        if (colourMode) {
+        // The setting is only for the list. The title screen is always there.
+        colourMode = amoled;
+        if (amoled) {
             var want = prop("useColour");
             if (want != null && want == false) {
                 colourMode = false;
@@ -130,11 +146,11 @@ class TwitcherView extends WatchUi.View {
         }
 
         touchUi = prop("touchUi") == true;
-        softFill = colourMode && (dc has :setFill);
-        if (colourMode) {
+        softFill = amoled && (dc has :setFill);
+        if (amoled) {
             creditFont = smallFont(dc);
         }
-        heroOn = colourMode;
+        heroOn = amoled;
 
         var rowH = rowHeight(dc);
         visible = (dc.getHeight() * 0.66).toNumber() / rowH;
@@ -201,10 +217,12 @@ class TwitcherView extends WatchUi.View {
     function onShow() as Void {
         if (rows == 0) {
             done = false;
+            settled = false;
+        }
+        if (!done || !settled) {
+            startLooking();
         }
         if (!done) {
-            Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
-            startTimer();
             fetchNearby();
         }
         if (heroShowing()) {
@@ -215,7 +233,9 @@ class TwitcherView extends WatchUi.View {
         }
     }
 
-    hidden function startTimer() {
+    // Switches the GPS on, with a timer in case it has nothing to say.
+    hidden function startLooking() {
+        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
         tries = 0;
         if (timer != null) {
             timer.stop();
@@ -228,6 +248,7 @@ class TwitcherView extends WatchUi.View {
         if (!done) {
             fetchNearby();
         }
+        checkFix(loc);
     }
 
     function tick() as Void {
@@ -236,8 +257,9 @@ class TwitcherView extends WatchUi.View {
 
         if (tries > MAX_TRIES) {
             if (rows == 0 && lastLat == null) {
-                status = "No GPS. MENU to retry";
+                status = "No GPS\n" + menuName + " to retry";
             }
+            settled = true;
             finish();
             return;
         }
@@ -245,28 +267,75 @@ class TwitcherView extends WatchUi.View {
         if (!done) {
             fetchNearby();
         }
+        checkFix(Position.getInfo());
     }
 
-    function refresh() as Void {
+    // The first list uses whatever position the watch already has, so it's
+    // quick, but that can be an old one. This keeps an eye on the GPS until it
+    // has a proper fix, and loads the list again if you're somewhere else.
+    hidden function checkFix(info) {
+        if (!done || settled || lastLat == null) {
+            return;
+        }
+        var deg = degrees(info);
+        if (deg == null) {
+            return;
+        }
+
+        // Moving a fifth of the search radius or so is enough to matter.
+        var far = num("searchRadius", 15, 1, 50) * 0.002;
+        if ((deg[0] - lastLat).abs() > far || (deg[1] - lastLng).abs() > far) {
+            lastLat = deg[0];
+            lastLng = deg[1];
+            moved = true;
+        }
+        if (info.accuracy != null && info.accuracy >= 3) {
+            settled = true;
+            goodFix = true;
+            finish();
+        }
+        reload();
+    }
+
+    // Loads the list for the new place. If a species or your notes are open,
+    // it waits until you're back on the list.
+    hidden function reload() {
+        if (!moved || page != 0 || detail >= 0) {
+            return;
+        }
+        moved = false;
+        clearList();
+        status = "Refreshing...";
+        startLooking();
+        WatchUi.requestUpdate();
+        fetchNearby();
+    }
+
+    hidden function clearList() {
         rows = 0;
         nearbyN = 0;
         scroll = 0;
         sel = -1;
+        lateData = null;
+        colourT = 0.0;
+        done = false;
+    }
+
+    function refresh() as Void {
+        clearList();
         detail = -1;
         page = 0;
         detailFrom = 0;
         flash = null;
-        lateData = null;
-        heroOn = colourMode;
-        done = false;
+        heroOn = amoled;
+        settled = false;
+        goodFix = false;
+        moved = false;
         status = "Refreshing...";
 
-        colourT = 0.0;
         stopFade();
         stopMarq();
-
-        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
-        startTimer();
+        startLooking();
 
         if (heroShowing()) {
             startHero();
@@ -277,30 +346,79 @@ class TwitcherView extends WatchUi.View {
     }
 
     hidden function heroShowing() {
-        return heroOn && colourMode && page == 0 && detail < 0;
+        return heroOn && page == 0 && detail < 0;
     }
 
     // Leaves the photo for the top of the list, or for NOTES at the bottom.
     hidden function hideHero(toNotes) {
         heroOn = false;
-        heroBmp = null;
-        heroKey = "";
-        stopFade();
+        startSlide(toNotes ? 1 : -1);
         selectEnd(toNotes);
         fitScroll();
         colourT = altProgress();
         WatchUi.requestUpdate();
     }
 
-    // Goes back to the photo from the list. Returns false if there isn't one.
-    hidden function showHero() {
-        if (!colourMode || page != 0 || detail >= 0) {
+    // Goes back to the photo from the top of the list (-1) or the bottom (1).
+    // Returns false if there isn't one.
+    hidden function showHero(side) {
+        if (!amoled || page != 0 || detail >= 0) {
             return false;
         }
         heroOn = true;
-        startHero();
+        heroT = 1.0;
+        heroStart = System.getTimer();
+        loadHero(continentKey());
+        startSlide(side);
         WatchUi.requestUpdate();
         return true;
+    }
+
+    // Slides the photo off the screen, or back onto it, with the list right
+    // behind it. Changing your mind partway carries on from the same spot.
+    hidden function startSlide(side) {
+        var gone = heroOn ? 1.0 : 0.0;
+        if (slideStart != null && side == slideSide) {
+            gone = slideGone();
+        }
+        slideOut = !heroOn;
+        slideSide = side;
+
+        var left = slideOut ? 1.0 - gone : gone;
+        slideStart = System.getTimer() - ((1.0 - Math.sqrt(left)) * SLIDE_MS).toNumber();
+
+        if (fadeTimer != null) {
+            fadeTimer.stop();
+        }
+        fadeTimer = new Timer.Timer();
+        fadeTimer.start(method(:slideTick), 50, true);
+
+        // The watch redraws faster than a timer can while it's animating
+        // something, so give it something to animate.
+        if (slider == null) {
+            slider = new WatchUi.Drawable({ :locX => 0, :locY => 0 });
+        }
+        WatchUi.animate(slider, :locY, WatchUi.ANIM_TYPE_LINEAR, 0, 100,
+            SLIDE_MS / 1000, null);
+    }
+
+    // How far gone the photo is: 0.0 in place, 1.0 off the screen. It sets off
+    // quickly and settles gently.
+    hidden function slideGone() {
+        var left = 1.0 - (System.getTimer() - slideStart) / SLIDE_MS;
+        if (left < 0.0) {
+            left = 0.0;
+        }
+        left = left * left;
+        return slideOut ? 1.0 - left : left;
+    }
+
+    function slideTick() as Void {
+        if (slideStart == null || System.getTimer() - slideStart >= SLIDE_MS) {
+            stopFade();
+            startFade();
+        }
+        WatchUi.requestUpdate();
     }
 
     hidden function startHero() {
@@ -366,7 +484,7 @@ class TwitcherView extends WatchUi.View {
 
         if (i >= 0 && i < rows) {
             sel = i;
-        } else if ((n < 0 || roll) && showHero()) {
+        } else if ((n < 0 || roll) && showHero(n)) {
             return;
         } else if (roll) {
             // There's no photo here, so go straight round to the other end.
@@ -575,6 +693,7 @@ class TwitcherView extends WatchUi.View {
 
         startFade();
         WatchUi.requestUpdate();
+        reload();
     }
 
     function onSelectPressed() as Void {
@@ -626,6 +745,7 @@ class TwitcherView extends WatchUi.View {
                 addLate();
             }
             WatchUi.requestUpdate();
+            reload();
             return true;
         }
         if (page == 1) {
@@ -710,7 +830,7 @@ class TwitcherView extends WatchUi.View {
             pullFromTop = scroll == 0;
         }
         pull += dy;
-        if (pullFromTop && pull > lastRowH && showHero()) {
+        if (pullFromTop && pull > lastRowH && showHero(-1)) {
             dragOff = 0;
             dragLock = true;
             return;
@@ -832,10 +952,16 @@ class TwitcherView extends WatchUi.View {
         return p;
     }
 
+    // Stops whichever animation is running. A slide jumps to its end.
     hidden function stopFade() {
         if (fadeTimer != null) {
             fadeTimer.stop();
             fadeTimer = null;
+        }
+        slideStart = null;
+        if (!heroOn) {
+            heroBmp = null;
+            heroKey = "";
         }
     }
 
@@ -1025,54 +1151,60 @@ class TwitcherView extends WatchUi.View {
         return "bird";
     }
 
-    hidden function request(path, cb) {
+    // A position as [latitude, longitude], or null if there isn't one yet.
+    hidden function degrees(info) {
+        if (info == null) {
+            return null;
+        }
+        var pos = info.position;
+        if (pos == null) {
+            return null;
+        }
+        var deg = pos.toDegrees();
+        if ((deg[0] == 0 && deg[1] == 0) || deg[0] < -90 || deg[0] > 90 ||
+            deg[1] < -180 || deg[1] > 180) {
+            return null;
+        }
+        return deg;
+    }
+
+    // Works out which place to ask about. Returns false if there's no telling.
+    hidden function locate() {
+        if (settled && lastLat != null) {
+            return true;
+        }
+        var deg = degrees(Position.getInfo());
+        if (deg == null) {
+            return false;
+        }
+        lastLat = deg[0];
+        lastLng = deg[1];
+        return true;
+    }
+
+    // Asks eBird for one half of the list. The first half works out the place,
+    // and the second uses the same one.
+    hidden function request(path, cb, first) {
         var key = cleanKey();
 
         if (key.length() < 4) {
             status = "No API Key\nSee Store Description";
+            settled = true;
             finish();
             return false;
         }
 
-        var info = Position.getInfo();
-        var pos = null;
-
-        if (info != null) {
-            pos = info.position;
-        }
-
-        if (pos == null) {
+        if (first && !locate()) {
             if (rows == 0) {
                 status = "Waiting for GPS";
             }
             WatchUi.requestUpdate();
             return false;
         }
-
-        var deg = pos.toDegrees();
-
-        if (deg[0] == 0 && deg[1] == 0) {
-            if (rows == 0) {
-                status = "Waiting for GPS";
-            }
-            WatchUi.requestUpdate();
-            return false;
-        }
-
-        if (deg[0] < -90 || deg[0] > 90 || deg[1] < -180 || deg[1] > 180) {
-            if (rows == 0) {
-                status = "Waiting for GPS";
-            }
-            WatchUi.requestUpdate();
-            return false;
-        }
-
-        lastLat = deg[0];
-        lastLng = deg[1];
 
         var params = {};
-        params.put("lat", deg[0].format("%.4f"));
-        params.put("lng", deg[1].format("%.4f"));
+        params.put("lat", lastLat.format("%.4f"));
+        params.put("lng", lastLng.format("%.4f"));
         params.put("dist", num("searchRadius", 15, 1, 50).format("%d"));
         params.put("back", num("daysBack", 7, 1, 30).format("%d"));
         params.put("maxResults", "10");
@@ -1095,7 +1227,7 @@ class TwitcherView extends WatchUi.View {
         if (busy) {
             return;
         }
-        if (request("data/obs/geo/recent", method(:onNearby))) {
+        if (request("data/obs/geo/recent", method(:onNearby), true)) {
             busy = true;
             if (rows == 0) {
                 status = "Loading...";
@@ -1164,7 +1296,7 @@ class TwitcherView extends WatchUi.View {
                     build(null, 0);
                 }
                 WatchUi.requestUpdate();
-                busy = request("data/obs/geo/recent/notable", method(:onNotable));
+                busy = request("data/obs/geo/recent/notable", method(:onNotable), false);
             } else {
                 status = "No birds";
                 finish();
@@ -1174,12 +1306,14 @@ class TwitcherView extends WatchUi.View {
 
         if (responseCode == 403) {
             status = "Bad API key";
+            settled = true;
             finish();
             return;
         }
 
         if (responseCode == 400) {
             status = "Bad request";
+            settled = true;
             finish();
             return;
         }
@@ -1276,7 +1410,7 @@ class TwitcherView extends WatchUi.View {
                     null, "foot", "", "", "", "");
             }
             addRow("eBird / Cornell Lab", null, "foot", "", "", "", "");
-            addRow("MENU to refresh", null, "foot", "", "", "", "");
+            addRow(menuName + " to refresh", null, "foot", "", "", "", "");
             addRow("NOTES (" + notesCount() + ")", null, "notes", "", "", "", "");
 
             if (onNotes) {
@@ -1309,12 +1443,15 @@ class TwitcherView extends WatchUi.View {
         }
     }
 
+    // The list has loaded, or can't be. The GPS carries on until it's settled.
     hidden function finish() {
         done = true;
-        if (timer != null) {
-            timer.stop();
+        if (settled) {
+            if (timer != null) {
+                timer.stop();
+            }
+            Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
         }
-        Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
         WatchUi.requestUpdate();
     }
 
@@ -1552,7 +1689,7 @@ class TwitcherView extends WatchUi.View {
         return [0.73, 0.55];
     }
 
-    hidden function drawPhoto(dc, w, h, key) {
+    hidden function drawPhoto(dc, w, h, key, oy) {
         var pw = heroBmp.getWidth();
         var ph = heroBmp.getHeight();
         var need = h / 2;
@@ -1583,9 +1720,9 @@ class TwitcherView extends WatchUi.View {
         if (y > 0) { y = 0; }
 
         if (dc has :drawScaledBitmap) {
-            dc.drawScaledBitmap(x, y, pw, ph, heroBmp);
+            dc.drawScaledBitmap(x, y + oy, pw, ph, heroBmp);
         } else {
-            dc.drawBitmap(x, y, heroBmp);
+            dc.drawBitmap(x, y + oy, heroBmp);
         }
     }
 
@@ -1597,14 +1734,14 @@ class TwitcherView extends WatchUi.View {
 
     // Darkens the area behind the text: a fade where the watch can do one,
     // or a clean split across the middle where it can't.
-    hidden function drawShade(dc, w, h, plain) {
+    hidden function drawShade(dc, w, h, plain, oy) {
         var y0 = (h * FADE_START).toNumber();
         var n = (h * FADE_END).toNumber() - y0;
 
         if (plain != null) {
             for (var i = 0; i < n; i += 2) {
                 paint(dc, blend(plain, SHADE, shadeAt(i, n)));
-                dc.fillRectangle(0, y0 + i, w, 2);
+                dc.fillRectangle(0, y0 + i + oy, w, 2);
             }
         } else if (softFill) {
             for (var i = 0; i < n; i += 2) {
@@ -1613,7 +1750,7 @@ class TwitcherView extends WatchUi.View {
                 if (a > 0) {
                     dc.setFill(Graphics.createColor(a, (SHADE >> 16) & 0xFF,
                         (SHADE >> 8) & 0xFF, SHADE & 0xFF));
-                    dc.fillRectangle(0, y0 + i, w, 2);
+                    dc.fillRectangle(0, y0 + i + oy, w, 2);
                 }
             }
         } else {
@@ -1621,7 +1758,7 @@ class TwitcherView extends WatchUi.View {
         }
 
         paint(dc, SHADE);
-        dc.fillRectangle(0, y0 + n, w, h - y0 - n);
+        dc.fillRectangle(0, y0 + n + oy, w, h - y0 - n);
     }
 
     // Sets the colour for whatever is drawn next. Watches that can do
@@ -1649,7 +1786,8 @@ class TwitcherView extends WatchUi.View {
         return ["ravas51", "CC BY-SA 2.0"];
     }
 
-    hidden function drawHero(dc) {
+    // The title screen, moved down by oy while it's sliding.
+    hidden function drawHero(dc, oy) {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
@@ -1660,7 +1798,7 @@ class TwitcherView extends WatchUi.View {
 
         if (heroBmp != null) {
             try {
-                drawPhoto(dc, w, h, key);
+                drawPhoto(dc, w, h, key, oy);
             } catch (e) {
                 heroBmp = null;
             }
@@ -1668,14 +1806,14 @@ class TwitcherView extends WatchUi.View {
         if (heroBmp == null) {
             plain = heroAccentFor(key);
             paint(dc, plain);
-            dc.fillRectangle(0, 0, w, h);
+            dc.fillRectangle(0, oy, w, h);
             var bmp = art.get(heroIconFor(key));
             if (bmp != null) {
-                dc.drawBitmap(cx - 15, (h * 0.27).toNumber() - 15, bmp);
+                dc.drawBitmap(cx - 15, (h * 0.27).toNumber() - 15 + oy, bmp);
             }
         }
 
-        drawShade(dc, w, h, plain);
+        drawShade(dc, w, h, plain, oy);
 
         // The text comes up over the picture once it's on screen.
         if (heroStart == null) {
@@ -1691,8 +1829,9 @@ class TwitcherView extends WatchUi.View {
         }
         var msg = status;
         if (rows > 0) {
+            // Amber until the GPS has checked that the list is for here.
             msg = "Ready";
-            acc = 4;
+            acc = goodFix || acc >= 3 ? 4 : 2;
         } else if (msg == null || msg.equals("Locating...") ||
                    msg.equals("Waiting for GPS")) {
             msg = "Wait for GPS";
@@ -1700,7 +1839,7 @@ class TwitcherView extends WatchUi.View {
 
         var font = Graphics.FONT_MEDIUM;
         var fh = dc.getFontHeight(Graphics.FONT_XTINY);
-        var y = (h * 0.55).toNumber() + 4;
+        var y = (h * 0.55).toNumber() + 4 + oy;
         var tall = msg.find("\n") != null;
         if (tall) {
             y -= fh / 2 + 4;
@@ -1739,24 +1878,41 @@ class TwitcherView extends WatchUi.View {
     }
 
     function onUpdate(dc as Dc) as Void {
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
-        var w = dc.getWidth();
+        var h = dc.getHeight();
 
         lastW = dc.getWidth();
-        lastH = dc.getHeight();
-        lastFh = fh;
-
-        var muted = Graphics.COLOR_LT_GRAY;
+        lastH = h;
+        lastFh = dc.getFontHeight(Graphics.FONT_XTINY);
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
 
-        if (heroShowing()) {
-            drawHero(dc);
+        if (slideStart == null) {
+            if (heroShowing()) {
+                drawHero(dc, 0);
+            } else {
+                drawPage(dc, 0);
+            }
             return;
         }
+
+        // The photo and the list are swapping places, so draw both, edge to
+        // edge. The clip keeps the photo from spilling over the list.
+        var y = (slideGone() * h).toNumber() * slideSide;
+        drawPage(dc, y - slideSide * h);
+        if (y < h && y > -h) {
+            dc.setClip(0, y > 0 ? y : 0, lastW, h - y.abs());
+            drawHero(dc, y);
+            dc.clearClip();
+        }
+    }
+
+    // Everything but the title screen, moved down by oy while it's sliding.
+    hidden function drawPage(dc, oy) {
+        var cx = dc.getWidth() / 2;
+        var cy = dc.getHeight() / 2;
+        var fh = lastFh;
+        var muted = Graphics.COLOR_LT_GRAY;
 
         if (colourMode) {
             muted = blend(TEAL_MUTE, AMBER_MUTE, colourT);
@@ -1773,15 +1929,15 @@ class TwitcherView extends WatchUi.View {
             var bmp = art.get("duck");
             if (bmp != null) {
                 paint(dc, Graphics.COLOR_WHITE);
-                dc.drawBitmap(cx - 15, cy - fh - 44, bmp);
+                dc.drawBitmap(cx - 15, cy - fh - 44 + oy, bmp);
             }
 
             paint(dc, Graphics.COLOR_WHITE);
-            dc.drawText(cx, cy, Graphics.FONT_XTINY, msg,
+            dc.drawText(cx, cy + oy, Graphics.FONT_XTINY, msg,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             paint(dc, colourMode ? TEAL_MUTE : Graphics.COLOR_DK_GRAY);
-            dc.drawText(cx, cy + fh + 12, Graphics.FONT_XTINY,
+            dc.drawText(cx, cy + fh + 12 + oy, Graphics.FONT_XTINY,
                 "eBird / Cornell Lab", Graphics.TEXT_JUSTIFY_CENTER);
             return;
         }
@@ -1827,6 +1983,12 @@ class TwitcherView extends WatchUi.View {
             var left = cx - half;
 
             if (half < 20) {
+                continue;
+            }
+
+            // The width above is for where the row ends up, not where it is now.
+            y += oy;
+            if (y > lastH || y + rowH < 0) {
                 continue;
             }
 
@@ -1889,10 +2051,10 @@ class TwitcherView extends WatchUi.View {
             dc.setPenWidth(4);
 
             paint(dc, colourMode ? muted : Graphics.COLOR_DK_GRAY);
-            dc.drawArc(cx, cy, arcR, Graphics.ARC_CLOCKWISE, top, top - span);
+            dc.drawArc(cx, cy + oy, arcR, Graphics.ARC_CLOCKWISE, top, top - span);
 
             paint(dc, Graphics.COLOR_WHITE);
-            dc.drawArc(cx, cy, arcR, Graphics.ARC_CLOCKWISE,
+            dc.drawArc(cx, cy + oy, arcR, Graphics.ARC_CLOCKWISE,
                 thumbStart, thumbStart - thumbSpan);
 
             dc.setPenWidth(1);

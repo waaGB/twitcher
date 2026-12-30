@@ -8,7 +8,7 @@ Twitcher reads your watch's GPS position and asks eBird what has been reported n
 
 Open a species to see how many were reported, when and where. You can save up to ten species to a notes list, which stays on the watch.
 
-On AMOLED watches, Twitcher opens with a bird photo from whichever continent you are on, a greeting, and a bar showing how good the GPS fix is.
+On AMOLED watches, Twitcher opens with a bird photo from whichever continent you are on, a greeting, and a bar showing how good the GPS fix is. The original Venu, the Venu Mercedes-Benz and the D2 Air run older Garmin software, so they show a plain colour instead of the photo.
 
 It does not identify birds. It has no photos of the species it lists, no sound recognition, and no idea what you are actually looking at. It tells you what other people have seen near where you are standing, which is sometimes enough to narrow things down.
 
@@ -41,7 +41,7 @@ Keys are usually issued immediately.
 | eBird API key | empty | Required |
 | Search radius | 15 km | 1–50 |
 | Days to look back | 7 | 1–30 |
-| Colour theme | on | AMOLED watches only. Off gives a plain black and white display with no welcome photo, which uses less battery |
+| Colour theme | on | AMOLED watches only. Off shows the list in black and white, which uses less battery. The welcome photo stays in colour |
 | Touch-friendly list | off | On gives bigger rows. Tap a row to select it, and tap it again to open it |
 
 Changes apply the next time you open Twitcher.
@@ -61,7 +61,9 @@ On a touchscreen, swipe to scroll and tap to open the highlighted species.
 
 **NOTES** is the last row of the list, and START opens it. Each note keeps the count, date and place of the sighting you saved, and does not update afterwards.
 
-The first load needs a GPS position, so it may take a few seconds outdoors and considerably longer indoors. If the watch cannot get a fix it will retry for about a minute and then stop, at which point MENU tries again.
+Twitcher starts with the last position your watch knew, so the list appears quickly. If the GPS then finds you somewhere else, the list loads again by itself.
+
+A watch with no position to start from has to wait for a fix, which may take a few seconds outdoors and considerably longer indoors. After about a minute without one it stops looking, and MENU tries again.
 
 ## Diet Twitcher
 

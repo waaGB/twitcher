@@ -7,6 +7,7 @@ import Toybox.PersistedContent;
 import Toybox.Timer;
 import Toybox.Math;
 import Toybox.Application;
+import Toybox.System;
 
 // Diet Twitcher: same taste, fewer bytes. For watches that give a widget only
 // 64 KB of memory. monkey.jungle decides which watches get it. It looks and
@@ -45,9 +46,12 @@ class TwitcherView extends WatchUi.View {
     hidden var noteN = 0;
 
     hidden var status = "Locating...";
+    hidden var menuName = "MENU";
     hidden var timer = null;
     hidden var done = false;
     hidden var busy = false;
+    hidden var settled = false;  // the GPS has had its say, so it can rest
+    hidden var moved = false;    // the list is for a place you've left
     hidden var tries = 0;
     hidden var lastLat = null;
     hidden var lastLng = null;
@@ -86,6 +90,11 @@ class TwitcherView extends WatchUi.View {
             WatchUi.loadResource(Rez.Drawables.IconPasserine)
         ];
 
+        // On watches with an UP button, MENU means holding it down.
+        if ((System.getDeviceSettings().inputButtons & System.BUTTON_INPUT_UP) != 0) {
+            menuName = "Hold UP";
+        }
+
         touchUi = prop("touchUi") == true;
         noteN = loadNotes().size();
 
@@ -112,16 +121,21 @@ class TwitcherView extends WatchUi.View {
     function onShow() as Void {
         if (list.size() == 0) {
             done = false;
+            settled = false;
+        }
+        if (!done || !settled) {
+            startLooking();
         }
         if (!done) {
-            start();
+            fetchNearby();
         }
         if (bird != null) {
             startMarq();
         }
     }
 
-    hidden function start() {
+    // Switches the GPS on, with a timer in case it has nothing to say.
+    hidden function startLooking() {
         Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
         tries = 0;
         if (timer != null) {
@@ -129,13 +143,13 @@ class TwitcherView extends WatchUi.View {
         }
         timer = new Timer.Timer();
         timer.start(method(:tick), 5000, true);
-        fetchNearby();
     }
 
     function onPosition(loc as Position.Info) as Void {
         if (!done) {
             fetchNearby();
         }
+        checkFix(loc);
     }
 
     function tick() as Void {
@@ -144,20 +158,73 @@ class TwitcherView extends WatchUi.View {
 
         if (tries > MAX_TRIES) {
             if (list.size() == 0 && lastLat == null) {
-                status = "No GPS. MENU to retry";
+                status = "No GPS\n" + menuName + " to retry";
             }
+            settled = true;
             finish();
-        } else if (!done) {
+            return;
+        }
+
+        if (!done) {
             fetchNearby();
+        }
+        checkFix(Position.getInfo());
+    }
+
+    // The first list uses whatever position the watch already has, so it's
+    // quick, but that can be an old one. This keeps an eye on the GPS until it
+    // has a proper fix, and loads the list again if you're somewhere else.
+    hidden function checkFix(info) {
+        if (!done || settled || lastLat == null) {
+            return;
+        }
+        var deg = degrees(info);
+        if (deg == null) {
+            return;
+        }
+
+        // Moving a fifth of the search radius or so is enough to matter.
+        var far = num("searchRadius", 15, 1, 50).toNumber() * 0.002;
+        if ((deg[0] - lastLat).abs() > far || (deg[1] - lastLng).abs() > far) {
+            lastLat = deg[0];
+            lastLng = deg[1];
+            moved = true;
+        }
+        if (info.accuracy != null && info.accuracy >= 3) {
+            settled = true;
+            finish();
+        }
+        reload();
+    }
+
+    // Loads the list for the new place. If a species or your notes are open,
+    // it waits until you're back on the list.
+    hidden function reload() {
+        if (moved && aside == null && bird == null) {
+            load();
         }
     }
 
+    // Empties the list and fills it again.
+    hidden function load() {
+        list = new [0];
+        done = false;
+        moved = false;
+        status = "Refreshing...";
+        toTop();
+        startLooking();
+        fetchNearby();
+    }
+
+    // The list has loaded, or can't be. The GPS carries on until it's settled.
     hidden function finish() {
         done = true;
-        if (timer != null) {
-            timer.stop();
+        if (settled) {
+            if (timer != null) {
+                timer.stop();
+            }
+            Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
         }
-        Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
         WatchUi.requestUpdate();
     }
 
@@ -275,6 +342,7 @@ class TwitcherView extends WatchUi.View {
             flash = null;
             stopMarq();
             WatchUi.requestUpdate();
+            reload();
             return true;
         }
         if (aside != null) {
@@ -294,12 +362,9 @@ class TwitcherView extends WatchUi.View {
     }
 
     function refresh() as Void {
-        list = new [0];
-        done = false;
-        status = "Refreshing...";
         stopMarq();
-        toTop();
-        start();
+        settled = false;
+        load();
     }
 
     // With touch-friendly rows on, a tap picks a row and a second one opens it.
@@ -432,6 +497,7 @@ class TwitcherView extends WatchUi.View {
         aside = null;
         nameNotesRow();
         toTop();
+        reload();
     }
 
     // ---- Building the list ----
@@ -486,7 +552,7 @@ class TwitcherView extends WatchUi.View {
     hidden function addFooters() {
         addRow(lastLat.format("%.3f") + ", " + lastLng.format("%.3f"), K_FOOT);
         addRow("eBird / Cornell Lab", K_FOOT);
-        addRow("MENU to refresh", K_FOOT);
+        addRow(menuName + " to refresh", K_FOOT);
         addRow("", K_NOTES);
         nameNotesRow();
         status = null;
@@ -538,40 +604,56 @@ class TwitcherView extends WatchUi.View {
         return n.format("%d");
     }
 
-    hidden function noFix() {
-        if (list.size() == 0) {
-            status = "Waiting for GPS";
+    // A position as [latitude, longitude], or null if there isn't one yet.
+    hidden function degrees(info) {
+        if (info == null) {
+            return null;
         }
-        WatchUi.requestUpdate();
-        return false;
+        var pos = info.position;
+        if (pos == null) {
+            return null;
+        }
+        var deg = pos.toDegrees();
+        if ((deg[0] == 0 && deg[1] == 0) || deg[0] < -90 || deg[0] > 90 ||
+            deg[1] < -180 || deg[1] > 180) {
+            return null;
+        }
+        return deg;
     }
 
-    hidden function request(path, cb) {
+    // Works out which place to ask about. Returns false if there's no telling.
+    hidden function locate() {
+        if (settled && lastLat != null) {
+            return true;
+        }
+        var deg = degrees(Position.getInfo());
+        if (deg == null) {
+            return false;
+        }
+        lastLat = deg[0];
+        lastLng = deg[1];
+        return true;
+    }
+
+    // Asks eBird for one half of the list. The first half works out the place,
+    // and the second uses the same one.
+    hidden function request(path, cb, first) {
         var key = cleanKey();
 
         if (key.length() < 4) {
             status = "No API Key\nSee Store Description";
+            settled = true;
             finish();
             return false;
         }
 
-        var info = Position.getInfo();
-        var pos = null;
-        if (info != null) {
-            pos = info.position;
+        if (first && !locate()) {
+            if (list.size() == 0) {
+                status = "Waiting for GPS";
+            }
+            WatchUi.requestUpdate();
+            return false;
         }
-        if (pos == null) {
-            return noFix();
-        }
-
-        var deg = pos.toDegrees();
-        if ((deg[0] == 0 && deg[1] == 0) || deg[0] < -90 || deg[0] > 90 ||
-            deg[1] < -180 || deg[1] > 180) {
-            return noFix();
-        }
-
-        lastLat = deg[0];
-        lastLng = deg[1];
 
         Communications.makeWebRequest("https://api.ebird.org/v2/data/obs/geo/" + path, {
             "lat" => lastLat.format("%.4f"),
@@ -589,7 +671,7 @@ class TwitcherView extends WatchUi.View {
     }
 
     function fetchNearby() as Void {
-        if (!busy && request("recent", method(:onNearby))) {
+        if (!busy && request("recent", method(:onNearby), true)) {
             busy = true;
             if (list.size() == 0) {
                 status = "Loading...";
@@ -615,15 +697,17 @@ class TwitcherView extends WatchUi.View {
                 addFooters();
                 toTop();
             }
-            busy = request("recent/notable", method(:onNotable));
+            busy = request("recent/notable", method(:onNotable), false);
             return;
         }
 
         if (responseCode == 403) {
             status = "Bad API key";
+            settled = true;
             finish();
         } else if (responseCode == 400) {
             status = "Bad request";
+            settled = true;
             finish();
         } else if (list.size() == 0) {
             status = "No phone link (" + responseCode + ")";
